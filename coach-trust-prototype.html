@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coach — Trust & Legibility (Prototype)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; background: #f5f5f4; color: #1c1917; font-size: 14px; }
+
+  /* Nav */
+  .nav { background: #fff; border-bottom: 1px solid #e7e5e4; padding: 0 24px; display: flex; align-items: center; height: 52px; gap: 32px; position: sticky; top: 0; z-index: 100; }
+  .nav-logo { font-weight: 700; font-size: 15px; color: #1c1917; display: flex; align-items: center; gap: 8px; }
+  .nav-logo span { background: #6d28d9; color: #fff; border-radius: 6px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab { padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; color: #78716c; transition: all 0.15s; border: none; background: none; }
+  .nav-tab.active { background: #f0fdf4; color: #15803d; }
+  .nav-tab:hover:not(.active) { background: #fafaf9; color: #1c1917; }
+  .nav-badge { background: #fef9c3; color: #854d0e; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; margin-left: 4px; }
+
+  /* Layout */
+  .shell { display: flex; height: calc(100vh - 52px); }
+  .sidebar { width: 280px; background: #fff; border-right: 1px solid #e7e5e4; padding: 16px; flex-shrink: 0; overflow-y: auto; }
+  .main { flex: 1; overflow-y: auto; }
+
+  /* Sidebar */
+  .sidebar-section { margin-bottom: 24px; }
+  .sidebar-label { font-size: 11px; font-weight: 600; color: #a8a29e; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; padding: 0 8px; }
+  .sidebar-item { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px; color: #57534e; font-size: 13px; font-weight: 500; transition: all 0.12s; }
+  .sidebar-item:hover { background: #fafaf9; color: #1c1917; }
+  .sidebar-item.active { background: #f5f3ff; color: #6d28d9; }
+  .sidebar-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green { background: #22c55e; }
+  .dot-amber { background: #f59e0b; }
+  .dot-red { background: #ef4444; }
+
+  /* Screen containers */
+  .screen { display: none; padding: 32px; max-width: 860px; }
+  .screen.active { display: block; }
+
+  /* Coach panel */
+  .coach-panel { background: #fff; border: 1px solid #e7e5e4; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .coach-header { padding: 14px 18px; border-bottom: 1px solid #e7e5e4; display: flex; align-items: center; gap: 10px; background: #fafaf9; }
+  .coach-avatar { width: 28px; height: 28px; background: #6d28d9; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .coach-name { font-weight: 600; font-size: 13px; }
+  .coach-sub { font-size: 11px; color: #a8a29e; margin-top: 1px; }
+  .coach-body { padding: 20px 18px; }
+
+  /* Message bubbles */
+  .msg-user { background: #f5f3ff; border: 1px solid #ede9fe; border-radius: 10px 10px 2px 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: #3b0764; max-width: 85%; margin-left: auto; }
+  .msg-coach { margin-bottom: 16px; }
+  .msg-coach-text { font-size: 13px; line-height: 1.65; color: #1c1917; }
+
+  /* Evidence block */
+  .evidence-block { margin-top: 14px; border: 1px solid #e7e5e4; border-radius: 8px; overflow: hidden; }
+  .evidence-header { padding: 10px 14px; background: #f9fafb; border-bottom: 1px solid #e7e5e4; display: flex; align-items: center; justify-content: space-between; }
+  .evidence-title { font-size: 12px; font-weight: 600; color: #57534e; display: flex; align-items: center; gap: 6px; }
+  .evidence-title svg { color: #6d28d9; }
+  .evidence-meta { font-size: 11px; color: #a8a29e; }
+  .evidence-body { padding: 12px 14px; }
+  .evidence-row { display: flex; gap: 24px; margin-bottom: 10px; }
+  .evidence-stat { flex: 1; }
+  .evidence-stat-label { font-size: 11px; color: #a8a29e; margin-bottom: 2px; }
+  .evidence-stat-value { font-size: 13px; font-weight: 600; color: #1c1917; }
+  .ticket-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; border-top: 1px solid #f5f5f4; padding-top: 10px; }
+  .ticket-chip { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 6px; font-size: 12px; cursor: pointer; transition: all 0.12s; }
+  .ticket-chip:hover { background: #f5f3ff; border-color: #c4b5fd; }
+  .ticket-id { font-weight: 600; color: #6d28d9; font-family: monospace; }
+  .ticket-desc { color: #57534e; flex: 1; }
+  .ticket-tag { font-size: 10px; background: #fef2f2; color: #b91c1c; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
+
+  /* Confidence signal */
+  .confidence-block { margin-top: 12px; padding: 10px 14px; border-radius: 8px; display: flex; align-items: flex-start; gap: 10px; }
+  .confidence-medium { background: #fffbeb; border: 1px solid #fde68a; }
+  .confidence-high { background: #f0fdf4; border: 1px solid #bbf7d0; }
+  .confidence-low { background: #fef2f2; border: 1px solid #fecaca; }
+  .confidence-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .confidence-text { font-size: 12px; line-height: 1.5; }
+  .confidence-text strong { font-weight: 600; display: block; margin-bottom: 2px; }
+
+  /* Action preview */
+  .action-preview-overlay { background: rgba(0,0,0,0.4); border-radius: 12px; padding: 20px; }
+  .action-preview-modal { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .action-preview-header { padding: 16px 20px; border-bottom: 1px solid #e7e5e4; display: flex; align-items: center; justify-content: space-between; }
+  .action-preview-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .action-preview-badge { background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 10px; }
+  .action-preview-body { padding: 20px; }
+  .diff-block { background: #f9fafb; border: 1px solid #e7e5e4; border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+  .diff-row { display: flex; align-items: flex-start; gap: 0; }
+  .diff-label { width: 56px; padding: 10px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0; border-right: 1px solid #e7e5e4; }
+  .diff-label.before { color: #b91c1c; background: #fef2f2; }
+  .diff-label.after { color: #15803d; background: #f0fdf4; }
+  .diff-content { padding: 10px 14px; font-size: 13px; line-height: 1.55; flex: 1; }
+  .diff-content.before-text { background: #fff7f7; color: #7f1d1d; text-decoration: line-through; text-decoration-color: #fca5a5; }
+  .diff-content.after-text { background: #f0fdf4; color: #14532d; }
+  .action-meta { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .action-meta-row { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; }
+  .action-meta-label { color: #a8a29e; width: 90px; flex-shrink: 0; font-weight: 500; padding-top: 1px; }
+  .action-meta-value { color: #1c1917; line-height: 1.5; }
+  .action-buttons { display: flex; gap: 10px; padding-top: 4px; }
+  .btn { padding: 9px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+  .btn-confirm { background: #6d28d9; color: #fff; }
+  .btn-confirm:hover { background: #5b21b6; }
+  .btn-reject { background: #fff; color: #57534e; border: 1px solid #d6d3d1; }
+  .btn-reject:hover { background: #fafaf9; }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+  /* Permission table */
+  .perm-table { width: 100%; border-collapse: collapse; }
+  .perm-table th { text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 600; color: #a8a29e; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 2px solid #e7e5e4; }
+  .perm-table td { padding: 13px 14px; border-bottom: 1px solid #f5f5f4; vertical-align: middle; }
+  .perm-table tr:last-child td { border-bottom: none; }
+  .perm-table tr:hover td { background: #fafaf9; }
+  .action-name { font-weight: 600; font-size: 13px; }
+  .action-desc { font-size: 12px; color: #a8a29e; margin-top: 2px; }
+  .risk-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .risk-low { background: #f0fdf4; color: #15803d; }
+  .risk-medium { background: #fffbeb; color: #92400e; }
+  .risk-high { background: #fef2f2; color: #b91c1c; }
+
+  /* Toggle */
+  .perm-select { padding: 6px 10px; border: 1px solid #e7e5e4; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; background: #fff; color: #1c1917; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a8a29e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; padding-right: 24px; }
+  .perm-select.auto { border-color: #bbf7d0; background-color: #f0fdf4; color: #15803d; }
+  .perm-select.approve { border-color: #fde68a; background-color: #fffbeb; color: #92400e; }
+  .perm-select.blocked { border-color: #fecaca; background-color: #fef2f2; color: #b91c1c; }
+
+  /* Section headers */
+  .screen-title { font-size: 20px; font-weight: 700; color: #1c1917; margin-bottom: 6px; }
+  .screen-sub { font-size: 13px; color: #78716c; margin-bottom: 24px; line-height: 1.5; }
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #a8a29e; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: #e7e5e4; }
+
+  /* Today label */
+  .today-banner { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; font-size: 13px; color: #5b21b6; display: flex; align-items: center; gap: 8px; }
+  .today-banner strong { font-weight: 700; }
+
+  /* Tooltip */
+  .tooltip { position: relative; cursor: help; }
+  .tooltip:hover::after { content: attr(data-tip); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #1c1917; color: #fff; font-size: 11px; padding: 5px 8px; border-radius: 5px; white-space: nowrap; margin-bottom: 4px; pointer-events: none; }
+
+  /* Utility */
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .mt-4 { margin-top: 16px; }
+  .mt-3 { margin-top: 12px; }
+  .tag { display: inline-flex; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .tag-purple { background: #f5f3ff; color: #6d28d9; }
+  .tag-gray { background: #f5f5f4; color: #78716c; }
+  .divider { height: 1px; background: #e7e5e4; margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">
+    <span>L</span>
+    Lorikeet Coach
+    <span class="nav-badge" style="margin-left:8px">PROTOTYPE</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showScreen('diagnosis', this)">① Cited Evidence</button>
+    <button class="nav-tab" onclick="showScreen('preview', this)">② Action Preview</button>
+    <button class="nav-tab" onclick="showScreen('permissions', this)">③ Permission Gates</button>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Airwallex · Coach</div>
+      <div class="sidebar-item active">
+        <div class="sidebar-dot dot-red"></div>
+        Ticket diagnosis
+      </div>
+      <div class="sidebar-item">
+        <div class="sidebar-dot dot-amber"></div>
+        Workflow config
+      </div>
+      <div class="sidebar-item">
+        <div class="sidebar-dot dot-green"></div>
+        KB management
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Recent sessions</div>
+      <div class="sidebar-item" style="font-size:12px; color:#a8a29e; cursor:default;">
+        Apr 17 · CSAT investigation
+      </div>
+      <div class="sidebar-item" style="font-size:12px; color:#a8a29e; cursor:default;">
+        Apr 16 · Workflow edit · Returns
+      </div>
+      <div class="sidebar-item" style="font-size:12px; color:#a8a29e; cursor:default;">
+        Apr 14 · Guardrail review
+      </div>
+    </div>
+    <div style="margin-top: auto; padding-top: 16px; border-top: 1px solid #e7e5e4;">
+      <div class="sidebar-item" style="color: #6d28d9; font-size:12px;">
+        ⚙ Coach permissions
+      </div>
+    </div>
+  </div>
+
+  <!-- Main area -->
+  <div class="main" style="padding: 0;">
+
+    <!-- SCREEN 1: Cited Evidence -->
+    <div id="screen-diagnosis" class="screen active" style="padding: 32px;">
+      <div class="screen-title">Cited Evidence in Diagnosis</div>
+      <div class="screen-sub">Coach shows its work: which tickets it analysed, data coverage, confidence level — before you act on it. <span style="color:#6d28d9; font-weight:600;">Phase 1 · Feature 1.</span></div>
+
+      <div class="today-banner">
+        <strong>Current state problem:</strong> Ticket diagnosis is 46% of all Coach usage — rated 🔴 Low confidence internally. Coach gives conclusions with no cited evidence. Operators can't verify if analysis is based on 3 tickets or 300.
+      </div>
+
+      <div class="section-label">Live session — Airwallex</div>
+
+      <div class="coach-panel">
+        <div class="coach-header">
+          <div class="coach-avatar">C</div>
+          <div>
+            <div class="coach-name">Coach</div>
+            <div class="coach-sub">Airwallex workspace · Apr 17 2026</div>
+          </div>
+        </div>
+        <div class="coach-body">
+          <div class="msg-user">Why did our CSAT drop 8 points last week in the Payments Dispute workflow?</div>
+
+          <div class="msg-coach">
+            <div class="msg-coach-text">
+              CSAT decline in the Payments Dispute workflow is driven by two compounding issues. First, the workflow is triggering premature escalations when customers dispute amounts under $200 — your guardrail threshold is set to escalate any dispute, but customers expect resolution on small amounts. Second, response time on message node 4 ("Request supporting docs") is averaging 47 seconds, creating visible lag that correlates with the drop in satisfaction scores.
+              <br><br>
+              I'd recommend adjusting the escalation threshold to $500 and reviewing the async call on node 4. Want me to draft a workflow edit?
+            </div>
+
+            <!-- Evidence block — the new feature -->
+            <div class="evidence-block">
+              <div class="evidence-header">
+                <div class="evidence-title">
+                  <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  Evidence · 63 tickets analysed
+                </div>
+                <div class="evidence-meta">Apr 10–17 · Payments Dispute workflow</div>
+              </div>
+              <div class="evidence-body">
+                <div class="evidence-row">
+                  <div class="evidence-stat">
+                    <div class="evidence-stat-label">Tickets in scope</div>
+                    <div class="evidence-stat-value">63 of 71 <span style="font-size:11px;font-weight:400;color:#a8a29e;">(89% coverage)</span></div>
+                  </div>
+                  <div class="evidence-stat">
+                    <div class="evidence-stat-label">Time range</div>
+                    <div class="evidence-stat-value">Apr 10–17 <span style="font-size:11px;font-weight:400;color:#a8a29e;">(7 days)</span></div>
+                  </div>
+                  <div class="evidence-stat">
+                    <div class="evidence-stat-label">Data source</div>
+                    <div class="evidence-stat-value">Ticket DB + TQS scores</div>
+                  </div>
+                </div>
+
+                <div class="ticket-list">
+                  <div style="font-size:11px;font-weight:600;color:#a8a29e;margin-bottom:4px;">Key tickets driving this finding</div>
+                  <div class="ticket-chip">
+                    <span class="ticket-id">TK-48291</span>
+                    <span class="ticket-desc">$180 dispute escalated — customer frustrated, left 1★</span>
+                    <span class="ticket-tag">Premature escalation</span>
+                  </div>
+                  <div class="ticket-chip">
+                    <span class="ticket-id">TK-48156</span>
+                    <span class="ticket-desc">Node 4 timeout · 64s wait · CSAT 2/10</span>
+                    <span class="ticket-tag">Latency</span>
+                  </div>
+                  <div class="ticket-chip">
+                    <span class="ticket-id">TK-47893</span>
+                    <span class="ticket-desc">$95 dispute → escalated → human resolved in 2 min</span>
+                    <span class="ticket-tag">Unnecessary escalation</span>
+                  </div>
+                  <div style="font-size:11px;color:#a8a29e;margin-top:4px;">+ 60 more tickets in scope</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Confidence signal -->
+            <div class="confidence-block confidence-medium">
+              <div class="confidence-icon">⚠️</div>
+              <div class="confidence-text">
+                <strong>Medium confidence — limited to 7 days of data</strong>
+                Analysis covers Apr 10–17 only. The escalation pattern is consistent across 41 of 63 tickets, but I'd recommend confirming with a 30-day view before changing the threshold. 8 tickets had conflicting signals — excluded from this analysis.
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4" style="display:flex; gap:10px; align-items:center;">
+        <button class="btn btn-confirm btn-sm" onclick="showScreen('preview', document.querySelectorAll('.nav-tab')[1])">
+          Draft workflow edit →
+        </button>
+        <span style="font-size:12px;color:#a8a29e;">This triggers the action preview flow</span>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: Action Preview -->
+    <div id="screen-preview" class="screen" style="padding: 32px;">
+      <div class="screen-title">Write Action Preview</div>
+      <div class="screen-sub">Before Coach applies any change, the operator sees a plain-English diff — what's changing, why, what's affected. No black box. <span style="color:#6d28d9; font-weight:600;">Phase 1 · Feature 3.</span></div>
+
+      <div class="today-banner">
+        <strong>Current state problem:</strong> Coach executes write actions immediately. No diff, no summary, no link between conversation and what changed. Arbor lost 2h40m to a draft-vs-live confusion. Robbie T had Coach confirm an action it hadn't actually performed.
+      </div>
+
+      <div class="section-label">Airwallex · Coach wants to edit a workflow</div>
+
+      <div class="action-preview-overlay">
+        <div class="action-preview-modal">
+          <div class="action-preview-header">
+            <div class="action-preview-title">
+              ✏️ Coach wants to make a change
+              <span class="action-preview-badge">Requires your approval</span>
+            </div>
+            <button class="btn btn-reject btn-sm" onclick="dismissPreview()">✕ Dismiss</button>
+          </div>
+          <div class="action-preview-body">
+
+            <div style="font-size:13px;color:#57534e;margin-bottom:16px;line-height:1.6;">
+              Based on the CSAT diagnosis (63 tickets, Apr 10–17), I want to update the escalation threshold in your <strong>Payments Dispute</strong> workflow. Here's exactly what will change:
+            </div>
+
+            <div class="diff-block">
+              <div class="diff-row">
+                <div class="diff-label before">Before</div>
+                <div class="diff-content before-text">
+                  Escalate any payment dispute ticket to a human agent regardless of dispute amount.
+                </div>
+              </div>
+              <div class="diff-row" style="border-top:1px solid #e7e5e4;">
+                <div class="diff-label after">After</div>
+                <div class="diff-content after-text">
+                  Escalate payment dispute tickets to a human agent only when the dispute amount exceeds $500. Resolve disputes under $500 autonomously using the standard refund policy.
+                </div>
+              </div>
+            </div>
+
+            <div class="action-meta">
+              <div class="action-meta-row">
+                <div class="action-meta-label">Affects</div>
+                <div class="action-meta-value"><strong>Payments Dispute</strong> workflow · currently live in production</div>
+              </div>
+              <div class="action-meta-row">
+                <div class="action-meta-label">Triggered by</div>
+                <div class="action-meta-value">41 tickets showing unnecessary escalation on sub-$200 disputes (Apr 10–17)</div>
+              </div>
+              <div class="action-meta-row">
+                <div class="action-meta-label">Reversible?</div>
+                <div class="action-meta-value">✅ Yes — one-click rollback from the activity log</div>
+              </div>
+              <div class="action-meta-row">
+                <div class="action-meta-label">Estimated impact</div>
+                <div class="action-meta-value">~34% reduction in escalation rate on small disputes based on historical volume</div>
+              </div>
+              <div class="action-meta-row">
+                <div class="action-meta-label">Coach confidence</div>
+                <div class="action-meta-value">Medium — recommend testing on 7-day window before extending to all dispute types</div>
+              </div>
+            </div>
+
+            <div id="preview-buttons" class="action-buttons">
+              <button class="btn btn-confirm" onclick="confirmAction()">✓ Confirm change</button>
+              <button class="btn btn-reject" onclick="rejectAction()">✕ Reject</button>
+              <button class="btn btn-reject" style="margin-left:auto;" onclick="showScreen('permissions', document.querySelectorAll('.nav-tab')[2])">View permission settings →</button>
+            </div>
+            <div id="preview-confirmed" style="display:none; padding:12px 16px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; font-size:13px; color:#15803d; font-weight:600;">
+              ✓ Change applied and logged. <a href="#" style="color:#6d28d9;font-weight:600;text-decoration:none;" onclick="showScreen('permissions', document.querySelectorAll('.nav-tab')[2])">View activity log →</a>
+            </div>
+            <div id="preview-rejected" style="display:none; padding:12px 16px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:13px; color:#b91c1c; font-weight:600;">
+              ✕ Change rejected. Coach will not apply this edit.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: Permission Gates -->
+    <div id="screen-permissions" class="screen" style="padding: 32px;">
+      <div class="screen-title">Action-Class Permission Gates</div>
+      <div class="screen-sub">Your organisation sets what Coach can do autonomously, what requires approval, and what is blocked entirely. Defaults ship conservative. <span style="color:#6d28d9; font-weight:600;">Phase 2 · Governance.</span></div>
+
+      <div class="today-banner">
+        <strong>Current state problem:</strong> A KB tweak and a live routing change go through the exact same process — no friction. Isharna: "permissions and access management are key capabilities." RBAC backend exists but is not surfaced to operators.
+      </div>
+
+      <div class="coach-panel" style="margin-bottom: 20px;">
+        <div class="coach-header">
+          <div>
+            <div class="coach-name">Airwallex · Coach Permissions</div>
+            <div class="coach-sub">Last updated by Maria Dela Peña · Apr 15 2026</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="tag tag-purple">Publisher role</span>
+            <button class="btn btn-reject btn-sm">Save changes</button>
+          </div>
+        </div>
+        <div style="padding: 20px 0;">
+          <table class="perm-table">
+            <thead>
+              <tr>
+                <th style="padding-left:20px;">Action type</th>
+                <th>Risk</th>
+                <th>Reversible?</th>
+                <th>Permission</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding-left:20px;">
+                  <div class="action-name">Diagnostic read</div>
+                  <div class="action-desc">Ticket analysis, CSAT queries, thematic reports</div>
+                </td>
+                <td><span class="risk-pill risk-low">Low</span></td>
+                <td style="font-size:12px;color:#15803d;">✅ N/A</td>
+                <td>
+                  <select class="perm-select auto" onchange="updateSelect(this)">
+                    <option value="auto" selected>Auto-execute</option>
+                    <option value="approve">Require approval</option>
+                    <option value="blocked">Blocked</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding-left:20px;">
+                  <div class="action-name">KB article update</div>
+                  <div class="action-desc">Create, edit, or archive knowledge base articles</div>
+                </td>
+                <td><span class="risk-pill risk-low">Low</span></td>
+                <td style="font-size:12px;color:#15803d;">✅ Yes</td>
+                <td>
+                  <select class="perm-select auto" onchange="updateSelect(this)">
+                    <option value="auto" selected>Auto-execute</option>
+                    <option value="approve">Require approval</option>
+                    <option value="blocked">Blocked</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding-left:20px;">
+                  <div class="action-name">Workflow edit</div>
+                  <div class="action-desc">Modify instructions in existing NLW workflows</div>
+                </td>
+                <td><span class="risk-pill risk-medium">Medium</span></td>
+                <td style="font-size:12px;color:#92400e;">⚠️ With log</td>
+                <td>
+                  <select class="perm-select approve" onchange="updateSelect(this)">
+                    <option value="auto">Auto-execute</option>
+                    <option value="approve" selected>Require approval</option>
+                    <option value="blocked">Blocked</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding-left:20px;">
+                  <div class="action-name">Guardrail change</div>
+                  <div class="action-desc">Create, edit or disable message guardrails</div>
+                </td>
+                <td><span class="risk-pill risk-medium">Medium</span></td>
+                <td style="font-size:12px;color:#92400e;">⚠️ With log</td>
+                <td>
+                  <select class="perm-select approve" onchange="updateSelect(this)">
+                    <option value="auto">Auto-execute</option>
+                    <option value="approve" selected>Require approval</option>
+                    <option value="blocked">Blocked</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding-left:20px;">
+                  <div class="action-name">Routing rule change</div>
+                  <div class="action-desc">Modify topic matching or triage workflow logic</div>
+                </td>
+                <td><span class="risk-pill risk-high">High</span></td>
+                <td style="font-size:12px;color:#b91c1c;">❌ Manual</td>
+                <td>
+                  <select class="perm-select blocked" onchange="updateSelect(this)">
+                    <option value="auto">Auto-execute</option>
+                    <option value="approve">Require approval</option>
+                    <option value="blocked" selected>Blocked</option>
+                  </select>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding-left:20px;">
+                  <div class="action-name">Production deploy</div>
+                  <div class="action-desc">Push any change to live customer-facing agent</div>
+                </td>
+                <td><span class="risk-pill risk-high">High</span></td>
+                <td style="font-size:12px;color:#b91c1c;">❌ Manual</td>
+                <td>
+                  <select class="perm-select blocked" onchange="updateSelect(this)">
+                    <option value="auto">Auto-execute</option>
+                    <option value="approve">Require approval</option>
+                    <option value="blocked" selected>Blocked</option>
+                  </select>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="coach-panel">
+        <div class="coach-header">
+          <div>
+            <div class="coach-name">Role-Based Access</div>
+            <div class="coach-sub">Who can trigger or approve Coach actions</div>
+          </div>
+        </div>
+        <div style="padding:16px 20px; display:flex; gap:12px;">
+          <div style="flex:1; padding:14px; border:1px solid #e7e5e4; border-radius:8px;">
+            <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Viewer</div>
+            <div style="font-size:12px;color:#78716c;line-height:1.5;">Diagnostic reads and analytics only. Cannot trigger or approve any write action.</div>
+            <div style="font-size:11px;color:#a8a29e;margin-top:8px;">3 team members</div>
+          </div>
+          <div style="flex:1; padding:14px; border:1px solid #ddd6fe; border-radius:8px; background:#faf5ff;">
+            <div style="font-weight:700;font-size:13px;margin-bottom:4px;color:#6d28d9;">Editor</div>
+            <div style="font-size:12px;color:#78716c;line-height:1.5;">Can trigger write actions subject to permission gates. Cannot approve — edits go to Publisher for sign-off.</div>
+            <div style="font-size:11px;color:#a8a29e;margin-top:8px;">5 team members</div>
+          </div>
+          <div style="flex:1; padding:14px; border:1px solid #e7e5e4; border-radius:8px;">
+            <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Publisher</div>
+            <div style="font-size:12px;color:#78716c;line-height:1.5;">Can approve write actions that require confirmation. Responsible for production changes.</div>
+            <div style="font-size:11px;color:#a8a29e;margin-top:8px;">2 team members</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4" style="font-size:12px;color:#a8a29e;line-height:1.7;padding:14px 16px;background:#fafaf9;border-radius:8px;border:1px solid #e7e5e4;">
+        <strong style="color:#57534e;">Activity log is shipping behind a feature flag.</strong> When live, every approved or auto-executed action will be logged with: timestamp, initiating user, what changed (before/after), evidence cited, and confirmation status. Exportable as CSV for compliance review.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function showScreen(id, tab) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('screen-' + id).classList.add('active');
+    tab.classList.add('active');
+  }
+
+  function confirmAction() {
+    document.getElementById('preview-buttons').style.display = 'none';
+    document.getElementById('preview-confirmed').style.display = 'block';
+  }
+
+  function rejectAction() {
+    document.getElementById('preview-buttons').style.display = 'none';
+    document.getElementById('preview-rejected').style.display = 'block';
+  }
+
+  function dismissPreview() {
+    document.getElementById('preview-buttons').style.display = 'none';
+    document.getElementById('preview-rejected').style.display = 'block';
+  }
+
+  function updateSelect(el) {
+    el.className = 'perm-select';
+    el.classList.add(el.value);
+  }
+</script>
+</body>
+</html>
